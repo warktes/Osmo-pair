@@ -1,0 +1,68 @@
+name: Build Osmo Pair APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'OsmoPair.java'
+      - '.github/workflows/build-osmo.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build native Android application
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s OsmoPair.java || { echo 'Add OsmoPair.java to the repository root'; exit 1; }
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p classes dex
+          cat > MainActivity.java <<'JAVA'
+          package com.example.osmopair;
+          public final class MainActivity extends android.app.Activity {
+            @Override protected void onCreate(android.os.Bundle state) {
+              super.onCreate(state);
+              OsmoPair.open(this);
+            }
+          }
+          JAVA
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.osmopair" android:versionCode="4" android:versionName="4.1">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Osmo Pair" android:allowBackup="false">
+              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          XML
+          javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR" -d classes OsmoPair.java MainActivity.java
+          jar cf app-classes.jar -C classes .
+          d8 --min-api 24 --lib "$JAR" --output dex app-classes.jar
+          aapt2 link -I "$JAR" --manifest AndroidManifest.xml -o raw.apk
+          zip -q -j raw.apk dex/classes.dex
+          zipalign -f 4 raw.apk aligned.apk
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass android -keypass android -alias osmotest -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Osmo Pair Local Test' -noprompt
+          apksigner sign --ks "$RUNNER_TEMP/test.jks" --ks-key-alias osmotest --ks-pass pass:android --key-pass pass:android --out OsmoPair-test.apk aligned.apk
+          apksigner verify --verbose OsmoPair-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OsmoPair-Android
+          path: OsmoPair-test.apk
+          if-no-files-found: error
+          retention-days: 7
