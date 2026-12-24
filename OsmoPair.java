@@ -20,7 +20,7 @@ import java.util.zip.*;
 
 @SuppressWarnings("deprecation")
 public class OsmoPair extends Fragment {
-  static final int PICK=7401,TREE=7402,ICON=7403,REPLACE_PICK=7404;
+  static final int PICK=7401,TREE=7402,REPLACE_PICK=7404;
   static final int BG=0xff0a101b,CARD=0xff1b2940,MINT=0xff66efd1,WHITE=0xfff2f6ff;
   static final Pattern CAMERA=Pattern.compile("^DJI_[0-9]{14}_([0-9]{4})(?:_[^.]+)?[.](MP4|LRF|JPG|JPEG|DNG)$",Pattern.CASE_INSENSITIVE);
   Activity a; ContentResolver cr; SharedPreferences prefs; Uri tree;
@@ -70,7 +70,7 @@ public class OsmoPair extends Fragment {
     progress=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(1000);add(root,progress);status=text(root,"Готов к работе",16);status.setTextIsSelectable(true);
     cancel=button(root,"Остановить",false,new Runnable(){public void run(){stop=true;status.setText("Завершаю текущую операцию…");}});controls.remove(cancel);cancel.setVisibility(View.GONE);
     text(root,"Не закрывай приложение и не отключай карту до завершения. После успеха безопасно извлеки SD-карту в настройках Android. Обычная запись не перезаписывает файлы; для замены выбери пары отдельно. ZIP нужно распаковать.",14);
-    button(root,"Сохранить аватарку PNG 1024 × 1024",false,new Runnable(){public void run(){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.putExtra(Intent.EXTRA_TITLE,"OsmoPair.png");launch(i,ICON);}});render();
+    render();
   }
   void launch(Intent i,int code){try{startActivityForResult(i,code);}catch(Exception e){status.setText(error(e));}}
   void setNext(){int n=Math.max(last,highest)+1;number.setText(n>9999?"":four(n));history.setText("Сохранено до: "+four(last)+"   •   В папке: "+four(highest)+"\nСледующий номер"+(n>9999?" — достигнут 9999":""));}
@@ -83,7 +83,6 @@ public class OsmoPair extends Fragment {
   void check() throws IOException{if(stop)throw new IOException("Остановлено пользователем");}
   @Override public void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==REPLACE_PICK&&(result!=Activity.RESULT_OK||data==null)){replacementTargets.clear();return;}if(result!=Activity.RESULT_OK||data==null||busy)return;final Uri u=data.getData();
     if(req==TREE&&u!=null){try{cr.takePersistableUriPermission(u,data.getFlags()&3);prefs.edit().putString("tree",u.toString()).apply();}catch(Exception e){prefs.edit().remove("tree").apply();}tree=u;highest=0;setNext();scanAsync();}
-    else if(req==ICON&&u!=null){work(new Work(){public String run()throws Exception{OutputStream out=output(u);try{if(!icon(1024).compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG");}finally{out.close();}return "Аватарка сохранена";}});}
     else if(req==REPLACE_PICK){final LinkedHashSet<Uri> picks=collectPicks(data);final ArrayList<PairTarget> targets=new ArrayList<PairTarget>(replacementTargets);replacementTargets.clear();work(new Work(){public String run()throws Exception{if(picks.size()!=targets.size())throw new IOException("Выбрано новых MP4: "+picks.size()+". Выбрано старых пар: "+targets.size()+". Число файлов должно совпадать.");final ArrayList<Item> sources=new ArrayList<Item>();for(Uri v:picks){check();Item x=meta(v);x.added=System.currentTimeMillis();if(x.size==0||(!x.name.toLowerCase(Locale.US).endsWith(".mp4")&&!"video/mp4".equals(cr.getType(v))))throw new IOException("Выбери обычный MP4 с ненулевым размером: "+x.name);for(PairTarget target:targets)if(v.equals(target.mp4)||v.equals(target.lrf))throw new IOException("Нельзя использовать заменяемый файл как источник: "+x.name);sources.add(x);}ui(new Runnable(){public void run(){confirmReplacement(targets,sources);}});return "Проверь список замены";}});}
     else if(req==PICK){final LinkedHashSet<Uri> picks=new LinkedHashSet<Uri>();if(u!=null)picks.add(u);ClipData clip=data.getClipData();if(clip!=null)for(int i=0;i<clip.getItemCount();i++){Uri v=clip.getItemAt(i).getUri();if(v!=null)picks.add(v);}final long t=System.currentTimeMillis();final Set<Uri> old=new HashSet<Uri>();for(Item x:queue)old.add(x.uri);
       work(new Work(){public String run()throws Exception{final ArrayList<Item> added=new ArrayList<Item>();int skipped=0,processed=0;for(Uri v:picks){check();processed++;if(processed==1||processed%10==0){final String note="Читаю список: "+processed+" / "+picks.size();ui(new Runnable(){public void run(){status.setText(note);}});}if(old.contains(v)){skipped++;continue;}try{Item x=meta(v);x.added=t;if(x.size==0||(!x.name.toLowerCase(Locale.US).endsWith(".mp4")&&!"video/mp4".equals(cr.getType(v)))){skipped++;continue;}added.add(x);}catch(Exception e){skipped++;}}ui(new Runnable(){public void run(){queue.addAll(added);}});return "Добавлено: "+added.size()+" • пропущено: "+skipped;}});}
