@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - 'OsmoPair.java'
+      - 'res/**'
+      - 'README.md'
       - '.github/workflows/build-osmo.yml'
 
 permissions:
@@ -42,9 +44,9 @@ jobs:
           }
           JAVA
           cat > AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.osmopair" android:versionCode="5" android:versionName="4.2">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.osmopair" android:versionCode="6" android:versionName="4.3">
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
-            <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Osmo Pair" android:allowBackup="false">
+            <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Osmo Pair" android:icon="@drawable/osmo_pair_icon" android:roundIcon="@drawable/osmo_pair_icon" android:allowBackup="false">
               <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
@@ -54,12 +56,27 @@ jobs:
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR" -d classes OsmoPair.java MainActivity.java
           jar cf app-classes.jar -C classes .
           d8 --min-api 24 --lib "$JAR" --output dex app-classes.jar
-          aapt2 link -I "$JAR" --manifest AndroidManifest.xml -o raw.apk
+          aapt2 compile --dir res -o compiled-res.zip
+          aapt2 link -I "$JAR" -R compiled-res.zip --manifest AndroidManifest.xml -o raw.apk
           zip -q -j raw.apk dex/classes.dex
           zipalign -f 4 raw.apk aligned.apk
-          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass android -keypass android -alias osmotest -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Osmo Pair Local Test' -noprompt
-          apksigner sign --ks "$RUNNER_TEMP/test.jks" --ks-key-alias osmotest --ks-pass pass:android --key-pass pass:android --out OsmoPair-test.apk aligned.apk
+          if [[ -n "${OSMO_KEYSTORE_BASE64:-}" && -n "${OSMO_KEYSTORE_PASSWORD:-}" && -n "${OSMO_KEY_ALIAS:-}" && -n "${OSMO_KEY_PASSWORD:-}" ]]; then
+            echo "$OSMO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/osmo-release.jks"
+            apksigner sign --ks "$RUNNER_TEMP/osmo-release.jks" --ks-key-alias "$OSMO_KEY_ALIAS" --ks-pass "pass:$OSMO_KEYSTORE_PASSWORD" --key-pass "pass:$OSMO_KEY_PASSWORD" --out OsmoPair-test.apk aligned.apk
+          elif [[ -z "${OSMO_KEYSTORE_BASE64:-}" && -z "${OSMO_KEYSTORE_PASSWORD:-}" && -z "${OSMO_KEY_ALIAS:-}" && -z "${OSMO_KEY_PASSWORD:-}" ]]; then
+            echo "::warning::Persistent signing secrets are not configured. This APK will not update an installation signed by another key."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass android -keypass android -alias osmotest -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Osmo Pair Temporary Test' -noprompt
+            apksigner sign --ks "$RUNNER_TEMP/test.jks" --ks-key-alias osmotest --ks-pass pass:android --key-pass pass:android --out OsmoPair-test.apk aligned.apk
+          else
+            echo "::error::Configure all four OSMO signing secrets, or remove all of them to create a temporary test build."
+            exit 1
+          fi
           apksigner verify --verbose OsmoPair-test.apk
+        env:
+          OSMO_KEYSTORE_BASE64: ${{ secrets.OSMO_KEYSTORE_BASE64 }}
+          OSMO_KEYSTORE_PASSWORD: ${{ secrets.OSMO_KEYSTORE_PASSWORD }}
+          OSMO_KEY_ALIAS: ${{ secrets.OSMO_KEY_ALIAS }}
+          OSMO_KEY_PASSWORD: ${{ secrets.OSMO_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: OsmoPair-Android

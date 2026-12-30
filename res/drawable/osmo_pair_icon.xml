@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#0A101B"
+        android:pathData="M0,112C0,50 50,0 112,0h288c62,0 112,50 112,112v288c0,62 -50,112 -112,112H112C50,512 0,462 0,400z" />
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:rotation="-9">
+        <path
+            android:fillColor="#0B1529"
+            android:pathData="M118,130h276a56,56 0,0 1,56 56v151a56,56 0,0 1,-56 56H118a56,56 0,0 1,-56 -56V186a56,56 0,0 1,56 -56z"
+            android:strokeColor="#55E8D0"
+            android:strokeWidth="16" />
+        <path
+            android:fillColor="#294361"
+            android:pathData="M99,210h50a18,18 0,0 1,18 18v42a18,18 0,0 1,-18 18h-50a18,18 0,0 1,-18 -18v-42a18,18 0,0 1,18 -18z" />
+        <path
+            android:fillColor="#071022"
+            android:pathData="M307,112a128,128 0,1 0,0 256a128,128 0,1 0,0 -256z"
+            android:strokeColor="#57E4D0"
+            android:strokeWidth="18" />
+        <path
+            android:fillColor="#081020"
+            android:pathData="M307,147a93,93 0,1 0,0 186a93,93 0,1 0,0 -186z"
+            android:strokeColor="#40547A"
+            android:strokeWidth="5" />
+        <path
+            android:fillColor="#58E7D2"
+            android:pathData="M270,199c-8,-3 -13,2 -12,11l13,75c2,9 8,12 15,6l63,-51c7,-6 6,-13 -2,-17z" />
+        <path
+            android:fillColor="#FF6565"
+            android:pathData="M119,344a16,16 0,1 0,0 32a16,16 0,1 0,0 -32z" />
+    </group>
+    <path
+        android:fillColor="#0A101B"
+        android:pathData="M394,310a91,91 0,1 0,0 182a91,91 0,1 0,0 -182z" />
+    <path
+        android:fillColor="#52E5D1"
+        android:pathData="M394,325a69,69 0,1 0,0 138a69,69 0,1 0,0 -138z" />
+    <path
+        android:fillColor="#0A101B"
+        android:pathData="M394,350a10,10 0,0 1,10 10v24h24a10,10 0,0 1,0 20h-24v24a10,10 0,0 1,-20 0v-24h-24a10,10 0,0 1,0 -20h24v-24a10,10 0,0 1,10 -10z" />
+</vector>
