@@ -12,7 +12,7 @@ GitHub Actions собирает APK и прикрепляет его к запу
 
 Android разрешает обновлять приложение поверх предыдущего только APK с той же подписью. Старые тестовые сборки подписывались временным ключом, поэтому уже установленную версию 4.2 придётся удалить перед первой установкой сборки с постоянным ключом.
 
-Для постоянной подписи добавьте в **Settings → Secrets and variables → Actions** следующие repository secrets:
+Откройте настройки секретов репозитория по ссылке https://github.com/warktes/Osmo-pair/settings/secrets/actions, нажмите **New repository secret** и создайте следующие четыре секрета:
 
 - `OSMO_KEYSTORE_BASE64` — содержимое файла Java keystore, закодированное в Base64.
 - `OSMO_KEYSTORE_PASSWORD` — пароль keystore.

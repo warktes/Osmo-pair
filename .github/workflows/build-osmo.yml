@@ -6,7 +6,6 @@ on:
     paths:
       - 'OsmoPair.java'
       - 'res/**'
-      - 'README.md'
       - '.github/workflows/build-osmo.yml'
 
 permissions:
